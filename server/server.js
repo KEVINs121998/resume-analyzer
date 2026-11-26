@@ -8,9 +8,6 @@ import authRoutes from "./routes/authRoutes.js";
 import analysisRoutes from "./routes/analysisRoutes.js";
 import { notFound, errorHandler } from "./middleware/error.js";
 
-import dns from "node:dns";
-
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 dotenv.config();
 
