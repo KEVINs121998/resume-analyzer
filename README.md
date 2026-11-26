@@ -18,7 +18,6 @@ resume-analyzer/
 ## Prerequisites
 
 - Node.js 18+
-- MongoDB running locally (`mongodb://127.0.0.1:27017`) or a MongoDB Atlas URI
 - An OpenAI API key
 
 ## 1. Backend setup
@@ -26,7 +25,6 @@ resume-analyzer/
 ```bash
 cd server
 npm install
-cp .env.example .env      # then edit .env
 npm run dev               # starts on http://localhost:5000
 ```
 
@@ -47,7 +45,6 @@ Edit `server/.env`:
 ```bash
 cd client
 npm install
-cp .env.example .env      # optional; dev proxy works out of the box
 npm run dev               # starts on http://localhost:5173
 ```
 
