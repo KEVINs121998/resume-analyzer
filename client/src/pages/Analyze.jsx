@@ -1,33 +1,23 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import api from "../api/client.js";
 
 export default function Analyze() {
   const navigate = useNavigate();
   const [mode, setMode] = useState("file"); // "file" | "paste"
-  const [file, setFile] = useState(null);
-  const [resumeText, setResumeText] = useState("");
-  const [jobTitle, setJobTitle] = useState("");
-  const [jobDescription, setJobDescription] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm();
 
-  async function submit(e) {
-    e.preventDefault();
+  async function submit(_values, event) {
     setError("");
 
-    if (!jobDescription.trim()) return setError("Job description is required.");
-    if (mode === "file" && !file) return setError("Please choose a resume file.");
-    if (mode === "paste" && resumeText.trim().length < 50)
-      return setError("Please paste your full resume text.");
-
-    setLoading(true);
     try {
-      const fd = new FormData();
-      fd.append("jobTitle", jobTitle);
-      fd.append("jobDescription", jobDescription);
-      if (mode === "file") fd.append("resume", file);
-      else fd.append("resumeText", resumeText);
+      const fd = new FormData(event.currentTarget);
 
       const { data } = await api.post("/analysis", fd, {
         headers: { "Content-Type": "multipart/form-data" },
@@ -39,8 +29,6 @@ export default function Analyze() {
       } else {
         setError(err.response?.data?.message || `Analysis failed with status ${err.response.status}.`);
       }
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -53,12 +41,11 @@ export default function Analyze() {
       </p>
       {error && <div className="alert alert-error">{error}</div>}
 
-      <form onSubmit={submit}>
+      <form onSubmit={handleSubmit(submit)}>
         <label>Job title (optional)</label>
         <input
-          value={jobTitle}
           placeholder="e.g. Senior Business Analyst"
-          onChange={(e) => setJobTitle(e.target.value)}
+          {...register("jobTitle")}
         />
 
         <div className="tabs">
@@ -84,31 +71,42 @@ export default function Analyze() {
             <input
               type="file"
               accept=".pdf,.docx"
-              onChange={(e) => setFile(e.target.files[0])}
+              {...register("resume", {
+                validate: (files) =>
+                  mode !== "file" || files?.length > 0 || "Please choose a resume file.",
+              })}
             />
+            {errors.resume && <div className="alert alert-error">{errors.resume.message}</div>}
           </>
         ) : (
           <>
             <label>Resume text</label>
             <textarea
               rows={8}
-              value={resumeText}
               placeholder="Paste your full resume here…"
-              onChange={(e) => setResumeText(e.target.value)}
+              {...register("resumeText", {
+                validate: (text) =>
+                  mode !== "paste" ||
+                  text?.trim().length >= 50 ||
+                  "Please paste your full resume text.",
+              })}
             />
+            {errors.resumeText && <div className="alert alert-error">{errors.resumeText.message}</div>}
           </>
         )}
 
         <label>Job description</label>
         <textarea
           rows={10}
-          value={jobDescription}
           placeholder="Paste the full job description here…"
-          onChange={(e) => setJobDescription(e.target.value)}
+          {...register("jobDescription", {
+            validate: (text) => text?.trim().length > 0 || "Job description is required.",
+          })}
         />
+        {errors.jobDescription && <div className="alert alert-error">{errors.jobDescription.message}</div>}
 
-        <button className="btn btn-primary btn-block" disabled={loading}>
-          {loading ? "Analyzing… this can take ~20s" : "Analyze resume"}
+        <button className="btn btn-primary btn-block" disabled={isSubmitting}>
+          {isSubmitting ? "Analyzing… this can take ~20s" : "Analyze resume"}
         </button>
       </form>
     </div>

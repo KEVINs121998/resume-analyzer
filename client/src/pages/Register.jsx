@@ -1,25 +1,25 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Register() {
-  const { register } = useAuth();
+  const { register: registerUser } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm();
 
-  async function submit(e) {
-    e.preventDefault();
+  async function submit(form) {
     setError("");
-    setLoading(true);
     try {
-      await register(form.name, form.email, form.password);
+      await registerUser(form.name, form.email, form.password);
       navigate("/");
     } catch (err) {
       setError(err.response?.data?.message || "Registration failed");
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -28,30 +28,27 @@ export default function Register() {
       <h1>Create account</h1>
       <p className="muted">Start getting recruiter-grade feedback.</p>
       {error && <div className="alert alert-error">{error}</div>}
-      <form onSubmit={submit}>
+      <form onSubmit={handleSubmit(submit)}>
         <label>Name</label>
-        <input
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          required
-        />
+        <input {...register("name", { required: "Name is required" })} />
+        {errors.name && <div className="alert alert-error">{errors.name.message}</div>}
         <label>Email</label>
         <input
           type="email"
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-          required
+          {...register("email", { required: "Email is required" })}
         />
+        {errors.email && <div className="alert alert-error">{errors.email.message}</div>}
         <label>Password (min 6 chars)</label>
         <input
           type="password"
-          minLength={6}
-          value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-          required
+          {...register("password", {
+            required: "Password is required",
+            minLength: { value: 6, message: "Password must be at least 6 characters" },
+          })}
         />
-        <button className="btn btn-primary btn-block" disabled={loading}>
-          {loading ? "Creating…" : "Sign up"}
+        {errors.password && <div className="alert alert-error">{errors.password.message}</div>}
+        <button className="btn btn-primary btn-block" disabled={isSubmitting}>
+          {isSubmitting ? "Creating…" : "Sign up"}
         </button>
       </form>
       <p className="muted center">

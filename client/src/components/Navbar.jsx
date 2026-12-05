@@ -1,17 +1,25 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [error, setError] = useState("");
 
-  function handleLogout() {
-    logout();
-    navigate("/login");
+  async function handleLogout() {
+    setError("");
+    try {
+      await logout();
+      navigate("/login");
+    } catch {
+      setError("Unable to log out. Please try again.");
+    }
   }
 
   return (
     <header className="navbar">
+      {error && <div className="alert alert-error" role="alert">{error}</div>}
       <Link to="/" className="brand">
         📄 AI Resume Analyzer
       </Link>

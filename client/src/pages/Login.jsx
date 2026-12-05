@@ -1,25 +1,25 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm();
 
-  async function submit(e) {
-    e.preventDefault();
+  async function submit(form) {
     setError("");
-    setLoading(true);
     try {
       await login(form.email, form.password);
       navigate("/");
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -28,23 +28,21 @@ export default function Login() {
       <h1>Welcome back</h1>
       <p className="muted">Log in to analyze your resume.</p>
       {error && <div className="alert alert-error">{error}</div>}
-      <form onSubmit={submit}>
+      <form onSubmit={handleSubmit(submit)}>
         <label>Email</label>
         <input
           type="email"
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-          required
+          {...register("email", { required: "Email is required" })}
         />
+        {errors.email && <div className="alert alert-error">{errors.email.message}</div>}
         <label>Password</label>
         <input
           type="password"
-          value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-          required
+          {...register("password", { required: "Password is required" })}
         />
-        <button className="btn btn-primary btn-block" disabled={loading}>
-          {loading ? "Logging in…" : "Log in"}
+        {errors.password && <div className="alert alert-error">{errors.password.message}</div>}
+        <button className="btn btn-primary btn-block" disabled={isSubmitting}>
+          {isSubmitting ? "Logging in…" : "Log in"}
         </button>
       </form>
       <p className="muted center">

@@ -2,11 +2,7 @@ import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
 export async function protect(req, res, next) {
-  let token;
-  const header = req.headers.authorization;
-  if (header && header.startsWith("Bearer ")) {
-    token = header.split(" ")[1];
-  }
+  const token = req.cookies?.token;
   if (!token) {
     return res.status(401).json({ message: "Not authorized, no token" });
   }

@@ -13,7 +13,18 @@ function Protected({ children }) {
 }
 
 export default function App() {
-  const { user } = useAuth();
+  const { user, loading, error } = useAuth();
+  if (loading) return null;
+  if (error) {
+    return (
+      <main className="container">
+        <div className="alert alert-error" role="alert">
+          {error} <button onClick={() => window.location.reload()}>Retry</button>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <>
       <Navbar />

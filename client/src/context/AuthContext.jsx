@@ -1,39 +1,52 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import api from "../api/client.js";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const raw = localStorage.getItem("user");
-    return raw ? JSON.parse(raw) : null;
-  });
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  function persist(data) {
-    const { token, ...rest } = data;
-    localStorage.setItem("token", token);
-    localStorage.setItem("user", JSON.stringify(rest));
-    setUser(rest);
-  }
+  useEffect(() => {
+    let active = true;
+
+    api
+      .get("/auth/me")
+      .then(({ data }) => {
+        if (active) setUser(data);
+      })
+      .catch((err) => {
+        if (active && err.response?.status !== 401) {
+          setError("Unable to verify your session. Please refresh and try again.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function login(email, password) {
     const { data } = await api.post("/auth/login", { email, password });
-    persist(data);
+    setUser(data);
   }
 
   async function register(name, email, password) {
     const { data } = await api.post("/auth/register", { name, email, password });
-    persist(data);
+    setUser(data);
   }
 
-  function logout() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+  async function logout() {
+    await api.post("/auth/logout");
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, error, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
